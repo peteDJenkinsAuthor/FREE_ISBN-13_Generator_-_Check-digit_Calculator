@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISBN-13 Barcode Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=Libre+Franklin:wght@400;500;700&family=Libre+Barcode+EAN13+Text&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'OCR-B';
+            src: local('OCR-B'), local('OCR B'), local('OCRB');
+            font-weight: normal;
+            font-style: normal;
+        }
+    </style>
+    <style>
+        :root {
+            --cream: #F5F1E8;
+            --charcoal: #2A2A2A;
+            --burnt-sienna: #C05746;
+            --sage: #8A9A7B;
+            --gold: #D4A574;
+            --paper-white: #FEFDF9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Libre Franklin', sans-serif;
+            background: linear-gradient(135deg, var(--cream) 0%, #E8E4D9 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.02) 2px, rgba(0,0,0,0.02) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.02) 2px, rgba(0,0,0,0.02) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            background: var(--paper-white);
+            max-width: 700px;
+            width: 100%;
+            padding: 3.5rem 3rem;
+            border-radius: 2px;
+            box-shadow: 
+                0 1px 3px rgba(0,0,0,0.08),
+                0 8px 24px rgba(0,0,0,0.12),
+                inset 0 0 0 1px rgba(0,0,0,0.08);
+            position: relative;
+            z-index: 2;
+            animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            border-bottom: 2px solid var(--charcoal);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--charcoal);
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: #666;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            color: var(--charcoal);
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+            letter-spacing: 0.01em;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            font-size: 1.5rem;
+            font-family: 'Libre Franklin', sans-serif;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            border: 2px solid var(--charcoal);
+            background: white;
+            color: var(--charcoal);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--burnt-sienna);
+            box-shadow: 0 0 0 3px rgba(192, 87, 70, 0.1);
+            transform: translateY(-2px);
+        }
+
+        input[type="text"]::placeholder {
+            color: #AAA;
+            letter-spacing: 0.05em;
+        }
+
+        .help-text {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .result-section {
+            background: linear-gradient(135deg, #F9F8F5 0%, #F5F4F0 100%);
+            padding: 2rem;
+            border-radius: 2px;
+            border: 1px solid rgba(0,0,0,0.08);
+            margin-top: 2rem;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .isbn-display {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .isbn-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .isbn-number {
+            font-family: 'Crimson Pro', serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--charcoal);
+            letter-spacing: 0.05em;
+        }
+
+        .barcode-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 2px;
+            border: 2px solid var(--charcoal);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        #barcode {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 200px;
+            padding: 1rem 2rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            border: 2px solid var(--charcoal);
+            background: var(--charcoal);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: transparent;
+            color: var(--charcoal);
+        }
+
+        button.secondary:hover {
+            background: var(--charcoal);
+            color: white;
+        }
+
+        .error-message {
+            background: #FEE;
+            border: 2px solid #D33;
+            color: #A00;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 2px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .success-message {
+            background: #EFE;
+            border: 2px solid var(--sage);
+            color: #363;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 2px;
+            font-size: 0.9rem;
+            text-align: center;
+            display: none;
+        }
+
+        .success-message.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 2rem 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            input[type="text"] {
+                font-size: 1.25rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: unset;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ISBN-13 Barcode Generator</h1>
+            <div class="subtitle">For KDP & Self-Publishing</div>
+        </div>
+
+        <div class="form-group">
+            <label for="isbn-input">Enter First 12 Digits of ISBN-13</label>
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="isbn-input" 
+                    placeholder="978XXXXXXXXX"
+                    maxlength="12"
+                    autocomplete="off"
+                >
+            </div>
+            <div class="help-text">Enter only the first 12 digits. The check digit will be calculated automatically.</div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="generateBarcode()">Generate Barcode</button>
+            <button class="secondary" onclick="clearForm()">Clear</button>
+        </div>
+
+        <div id="error-message" class="error-message"></div>
+
+        <div id="result-section" class="result-section">
+            <div class="isbn-display">
+                <div class="isbn-label">Complete ISBN-13</div>
+                <div class="isbn-number" id="isbn-complete"></div>
+            </div>
+
+            <div class="barcode-container">
+                <svg id="barcode"></svg>
+            </div>
+
+            <div class="button-group">
+                <button onclick="downloadBarcode()">Download PNG</button>
+            </div>
+
+            <div id="success-message" class="success-message"></div>
+        </div>
+    </div>
+
+    <script>
+        // Calculate ISBN-13 check digit
+        function calculateCheckDigit(isbn12) {
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                const digit = parseInt(isbn12[i]);
+                sum += (i % 2 === 0) ? digit : digit * 3;
+            }
+            const remainder = sum % 10;
+            return remainder === 0 ? 0 : 10 - remainder;
+        }
+
+        // Validate ISBN input
+        function validateISBN(isbn) {
+            // Must be exactly 12 digits
+            if (isbn.length !== 12) {
+                return { valid: false, message: 'Please enter exactly 12 digits.' };
+            }
+
+            // Must be all numbers
+            if (!/^\d{12}$/.test(isbn)) {
+                return { valid: false, message: 'ISBN must contain only numbers.' };
+            }
+
+            // Must start with 978 or 979 (valid ISBN-13 prefixes)
+            if (!isbn.startsWith('978') && !isbn.startsWith('979')) {
+                return { valid: false, message: 'ISBN-13 must start with 978 or 979.' };
+            }
+
+            return { valid: true };
+        }
+
+        // Format ISBN with proper spacing (ISBN-13 standard format)
+        function formatISBN(isbn13) {
+            // Format: 978-X-XXXXX-XXX-X
+            return `${isbn13.slice(0, 3)}-${isbn13.slice(3, 4)}-${isbn13.slice(4, 9)}-${isbn13.slice(9, 12)}-${isbn13.slice(12)}`;
+        }
+
+        // Generate barcode
+        function generateBarcode() {
+            const input = document.getElementById('isbn-input').value.trim();
+            const errorEl = document.getElementById('error-message');
+            const resultSection = document.getElementById('result-section');
+            const successEl = document.getElementById('success-message');
+
+            // Hide previous messages
+            errorEl.classList.remove('active');
+            successEl.classList.remove('active');
+            resultSection.classList.remove('active');
+
+            // Validate input
+            const validation = validateISBN(input);
+            if (!validation.valid) {
+                errorEl.textContent = validation.message;
+                errorEl.classList.add('active');
+                return;
+            }
+
+            // Calculate check digit
+            const checkDigit = calculateCheckDigit(input);
+            const completeISBN = input + checkDigit;
+            const formattedISBN = formatISBN(completeISBN);
+
+            // Display formatted ISBN
+            document.getElementById('isbn-complete').textContent = formattedISBN;
+
+            // Generate barcode using JsBarcode
+            try {
+                JsBarcode("#barcode", completeISBN, {
+                    format: "EAN13",
+                    width: 2,
+                    height: 100,
+                    displayValue: true,
+                    fontSize: 16,
+                    fontOptions: "",
+                    font: "Monaco, 'Courier New', monospace",
+                    textMargin: 2,
+                    margin: 10,
+                    background: "#ffffff",
+                    lineColor: "#000000"
+                });
+
+                // Show result section
+                resultSection.classList.add('active');
+            } catch (error) {
+                errorEl.textContent = 'Error generating barcode. Please try again.';
+                errorEl.classList.add('active');
+            }
+        }
+
+        // Download barcode as PNG
+        function downloadBarcode() {
+            const svg = document.getElementById('barcode');
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const isbn = document.getElementById('isbn-complete').textContent.replace(/-/g, '');
+                    a.download = `ISBN-${isbn}.png`;
+                    a.href = url;
+                    a.click();
+                    URL.revokeObjectURL(url);
+
+                    // Show success message
+                    const successEl = document.getElementById('success-message');
+                    successEl.textContent = '✓ Barcode downloaded successfully!';
+                    successEl.classList.add('active');
+                    setTimeout(() => {
+                        successEl.classList.remove('active');
+                    }, 3000);
+                });
+            };
+
+            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('isbn-input').value = '';
+            document.getElementById('result-section').classList.remove('active');
+            document.getElementById('error-message').classList.remove('active');
+            document.getElementById('success-message').classList.remove('active');
+            document.getElementById('isbn-input').focus();
+        }
+
+        // Auto-format input (only allow numbers)
+        document.getElementById('isbn-input').addEventListener('input', function(e) {
+            this.value = this.value.replace(/\D/g, '');
+        });
+
+        // Generate on Enter key
+        document.getElementById('isbn-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateBarcode();
+            }
+        });
+
+        // Focus input on load
+        window.addEventListener('load', function() {
+            document.getElementById('isbn-input').focus();
+        });
+    </script>
+</body>
+</html>
